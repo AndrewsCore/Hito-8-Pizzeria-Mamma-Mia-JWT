@@ -1,14 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { useUser } from '../context/UserContext';
 
 const Cart = () => {
   const { carrito, agregarAlCarrito, quitarDelCarrito, total } = useCart();
   const { token } = useUser();
+  const [compraExitosa, setCompraExitosa] = useState(false);
+
+  // envía el carrito al backend
+  const handlePagar = async () => {
+    await fetch('http://localhost:5000/api/checkouts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ cart: carrito }),
+    });
+    // muestra mensaje de éxito
+    setCompraExitosa(true);
+  };
 
   return (
     <div className="carrito-contenedor">
       <h2>Detalles del pedido:</h2>
+
+      {compraExitosa && (
+        <p style={{ textAlign: 'center', padding: '20px', fontSize: '1.2rem', color: '#28a745', fontWeight: 'bold' }}>
+          ¡Compra realizada con éxito!
+        </p>
+      )}
 
       {carrito.length === 0 ? (
         <p style={{ textAlign: 'center', padding: '40px', fontSize: '1.2rem', color: '#6c757d' }}>
@@ -28,19 +49,9 @@ const Cart = () => {
                   <span className="carrito-precio-unitario">
                     ${(item.price * item.count).toLocaleString('es-CL')}
                   </span>
-                  <button
-                    className="btn-cantidad btn-restar"
-                    onClick={() => quitarDelCarrito(item.id)}
-                  >
-                    -
-                  </button>
+                  <button className="btn-cantidad btn-restar" onClick={() => quitarDelCarrito(item.id)}>-</button>
                   <span className="cantidad-texto">{item.count}</span>
-                  <button
-                    className="btn-cantidad btn-sumar"
-                    onClick={() => agregarAlCarrito(item)}
-                  >
-                    +
-                  </button>
+                  <button className="btn-cantidad btn-sumar" onClick={() => agregarAlCarrito(item)}>+</button>
                 </div>
               </div>
             ))}
@@ -48,7 +59,7 @@ const Cart = () => {
 
           <div className="carrito-total-seccion">
             <h3>Total: ${total.toLocaleString('es-CL')}</h3>
-            <button className="btn-pagar" disabled={!token}>
+            <button className="btn-pagar" disabled={!token} onClick={handlePagar}>
               Pagar
             </button>
           </div>
